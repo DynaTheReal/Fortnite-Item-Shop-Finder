@@ -168,6 +168,8 @@ section h2 .n{font:800 11px Inter,sans-serif;color:var(--mut);background:var(--g
 .tile .type{position:absolute;top:9px;left:9px;z-index:5;display:flex;align-items:center;gap:4px;font-size:9px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;
   padding:4px 7px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff}
 .tile .tag~.type{top:32px}
+.deal{display:inline-block;margin-top:5px;font-size:10px;font-weight:900;letter-spacing:.3px;padding:3px 7px;border-radius:6px;
+  background:linear-gradient(90deg,#ff3d5a,#ff8a3d);color:#fff;box-shadow:0 0 12px rgba(255,61,90,.5)}
 .tile.hit::before{box-shadow:inset 0 0 0 2px var(--ok),0 0 18px rgba(76,255,143,.35)}
 
 .msg{text-align:center;padding:46px 10px;color:var(--mut);font-weight:600;font-size:14px}
@@ -371,7 +373,7 @@ function seriesKey(s){
 const colorsOf=c=>RARITY[seriesKey(c?.series)||c?.rarity?.value]||RARITY.common;
 const TYPE_DE={outfit:"Outfit",emote:"Emote",pickaxe:"Spitzhacke",glider:"Gleiter",backpack:"Rücken-Accessoire",wrap:"Lackierung",contrail:"Kondensstreifen",
   loadingscreen:"Ladebildschirm",music:"Musik",spray:"Spray",emoji:"Emoticon",shoe:"Kicks",bundle:"Bundle",track:"Jam Track",car:"Auto",instrument:"Instrument",other:"Item"};
-const TABS=[["all","Alles"],["wish","★ Favoriten"],["outfit","Outfits"],["emote","Emotes"],["pickaxe","Spitzhacken"],["glider","Gleiter"],["backpack","Rücken"],
+const TABS=[["all","Alles"],["deals","🔥 Angebote"],["wish","★ Favoriten"],["outfit","Outfits"],["emote","Emotes"],["pickaxe","Spitzhacken"],["glider","Gleiter"],["backpack","Rücken"],
   ["wrap","Lackierungen"],["shoe","Kicks"],["track","Jam Tracks"],["car","Autos"],["instrument","Instrumente"],["bundle","Bundles"]];
 
 /* ============ Favoriten (mit gespeichertem Bild/Name, damit sie IMMER angezeigt werden) ============ */
@@ -381,9 +383,12 @@ function loadFavs(){
   let v=null; try{ v=JSON.parse(localStorage.getItem(WKEY)); }catch(e){}
   if(!Array.isArray(v)){
     let old=null; try{ old=JSON.parse(localStorage.getItem("shopRadarWishlist")); }catch(e){}
-    v=(Array.isArray(old)?old:[{id:"EID_AnvilAlarmMoth",name:"Ransom"},{id:"EID_Coping",name:"Copines"}])
+    v=(Array.isArray(old)?old:[])
       .map(x=>typeof x==="string"?{name:x}:x).filter(x=>x&&x.name).map(x=>({id:x.id||null,name:x.name,kind:"br"}));
   }
+  try{ if(localStorage.getItem("fnDefaultsGone")!=="1"){
+    v=v.filter(f=>!["eid_anvilalarmmoth","eid_coping"].includes((f.id||"").toLowerCase())&&!["ransom","copines"].includes(norm(f.name)));
+    localStorage.setItem("fnDefaultsGone","1"); localStorage.setItem(WKEY,JSON.stringify(v)); } }catch(e){}
   return v;
 }
 function saveFavs(){ try{ localStorage.setItem(WKEY,JSON.stringify(favs)); }catch(e){} }
@@ -433,7 +438,7 @@ const offerFav=o=>o.items.some(i=>isFav(i.id,i.name));
 function buildTabs(){
   const el=$("tabs"); el.innerHTML="";
   TABS.forEach(([k,label])=>{
-    const n=k==="all"?offers.length:k==="wish"?favs.length:offers.filter(o=>o.types.has(k)).length;
+    const n=k==="all"?offers.length:k==="wish"?favs.length:k==="deals"?offers.filter(isDeal).length:offers.filter(o=>o.types.has(k)).length;
     if(k!=="all"&&k!=="wish"&&!n) return;
     const b=document.createElement("button");
     b.className="tab"+(tab===k?" on":""); b.innerHTML=`${label}<span class="c">${n}</span>`;
@@ -469,7 +474,8 @@ function tileEl({img,c1,c2,name,inner,fav,wide,tag,onStar,onOpen,icon,type}){
   if(visIO) visIO.observe(d);
   return d;
 }
-const offerTile=o=>tileEl({img:o.icon?(o.iconImg||o.img):o.img,icon:o.icon,type:o.type,c1:o.c1,c2:o.c2,name:o.name,wide:o.wide,tag:o.tag,fav:offerFav(o),inner:priceHTML(o.price,o.regular),
+const offerTile=o=>tileEl({img:o.icon?(o.iconImg||o.img):o.img,icon:o.icon,type:o.type,c1:o.c1,c2:o.c2,name:o.name,wide:o.wide,tag:o.tag,fav:offerFav(o),
+  inner:priceHTML(o.price,o.regular)+(isDeal(o)?`<div class="deal">-${pct(o)}% · spart ${o.regular-o.price}</div>`:""),
   onStar:()=>{ const m=o.main; toggleFav({id:m.id,name:m.name,type:m.type,img:imgOf(m.raw,m.kind),c1:o.c1,c2:o.c2,kind:m.kind}); if(tab==="wish") render(); },
   onOpen:()=>openDetail({kind:o.main.kind,raw:o.main.raw,offer:o})});
 
@@ -487,6 +493,7 @@ function itemTile(raw,kind){
 function render(){
   if(query.length>=2) return renderSearch();
   if(tab==="wish") return renderFavs();
+  if(tab==="deals") return renderDeals();
   const list=offers.filter(o=>tab==="all"||o.types.has(tab));
   const shop=$("shop");
   if(!offers.length) return;
@@ -496,6 +503,18 @@ function render(){
   shop.innerHTML="";
   const all=[...groups.entries()]; let i=0;
   (function step(){ const end=Math.min(all.length,i+3); for(;i<end;i++) shop.appendChild(section(all[i][0],all[i][1].map(offerTile))); if(i<all.length) requestAnimationFrame(step); })();
+}
+
+/* ============ Angebote ============ */
+const isDeal=o=>o.regular>o.price;
+const pct=o=>Math.round((1-o.price/o.regular)*100);
+function renderDeals(){
+  const list=offers.filter(isDeal).sort((a,b)=>pct(b)-pct(a)||(b.regular-b.price)-(a.regular-a.price));
+  const shop=$("shop"); shop.innerHTML="";
+  if(!list.length){ shop.innerHTML=`<div class="msg">Heute gibt es keine Angebote im Shop.</div>`; return; }
+  const top=list.filter(o=>pct(o)>=40), rest=list.filter(o=>pct(o)<40);
+  if(top.length) shop.appendChild(section("🔥 Krasse Angebote (ab 40 %)",top.map(offerTile)));
+  if(rest.length) shop.appendChild(section("Weitere Angebote",rest.map(offerTile)));
 }
 
 /* ============ Favoriten-Ansicht ============ */
