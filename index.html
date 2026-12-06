@@ -275,6 +275,40 @@ section h2 .n{font:800 11px Inter,sans-serif;color:var(--mut);background:var(--g
 .zoom{display:flex;gap:8px;justify-content:flex-end;margin:4px 0 10px}
 .zoom button{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--glass);font:900 20px Inter,sans-serif;cursor:pointer}
 
+/* ================= UPDATE-SYSTEM ================= */
+.upd{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:18px;pointer-events:none}
+.upd .ub{position:absolute;inset:0;background:rgba(0,4,12,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;transition:opacity .35s}
+.upd.show{pointer-events:auto}.upd.show .ub{opacity:1}
+.ucard{position:relative;width:min(400px,100%);border-radius:26px;padding:26px 20px 18px;text-align:center;overflow:hidden;
+  background:color-mix(in srgb,var(--bg) 85%,#16223a);border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 60px var(--glow);
+  transform:scale(.8) translateY(20px);opacity:0;transition:transform .5s cubic-bezier(.2,1.35,.35,1),opacity .3s}
+.upd.show .ucard{transform:none;opacity:1}
+.ucard::before{content:"";position:absolute;inset:-50%;background:conic-gradient(from 0deg,transparent,var(--acc),transparent 30%,var(--acc2),transparent 60%);
+  animation:rays 6s linear infinite;opacity:.18;pointer-events:none}
+.ucard>*{position:relative}
+.uicon{width:74px;height:74px;margin:0 auto 12px;border-radius:22px;display:grid;place-items:center;font-size:34px;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 0 30px var(--glow);animation:ubob 2.4s ease-in-out infinite}
+@keyframes ubob{50%{transform:translateY(-5px) rotate(-4deg)}}
+.ucard h3{margin:0;font:400 28px/1 Anton,sans-serif;text-transform:uppercase;letter-spacing:.5px}
+.uver{display:inline-flex;align-items:center;gap:8px;margin:10px 0 4px;font-weight:900;font-size:13px}
+.uver span{padding:4px 10px;border-radius:999px;background:var(--glass2);border:1px solid var(--line)}
+.uver span.new{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#04121a;border:0}
+.ulist{list-style:none;margin:14px 0 4px;padding:4px 14px;text-align:left;background:var(--glass);border:1px solid var(--line);border-radius:16px;max-height:34vh;overflow-y:auto}
+.ulist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;font-weight:600;line-height:1.35;
+  opacity:0;transform:translateX(-10px)}
+.upd.show .ulist li{animation:uli .45s cubic-bezier(.2,1.2,.4,1) forwards}
+@keyframes uli{to{opacity:1;transform:none}}
+.ulist li:last-child{border:0}
+.ulist li b{flex:none;font-size:17px}
+.uprog{height:6px;border-radius:6px;background:var(--glass2);overflow:hidden;margin:14px 0 0;display:none}
+.uprog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));box-shadow:0 0 12px var(--acc);transition:width .25s}
+.ucard.busy .uprog{display:block}
+.ucard.busy .btns{opacity:.4;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));z-index:95;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+  padding:11px 16px;border-radius:999px;font-size:13px;font-weight:800;background:rgba(10,14,28,.85);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.4);
+  transition:transform .4s cubic-bezier(.2,1.3,.4,1),opacity .3s;white-space:nowrap}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.ver-btn{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:0}
 footer{margin-top:36px;text-align:center;font-size:11px;color:var(--mut);opacity:.6}
 footer a{color:inherit}
 body.lite #fx{display:none}
@@ -319,7 +353,8 @@ body.lite .tile{opacity:1}
     <div class="mapbox glass" id="mapbox"><div class="msg">Map wird geladen…</div></div>
   </div>
 
-  <footer>Daten von <a href="https://fortnite-api.com" target="_blank">fortnite-api.com</a> · Inoffizielle Fan-Seite</footer>
+  <footer>Daten von <a href="https://fortnite-api.com" target="_blank">fortnite-api.com</a> · Inoffizielle Fan-Seite<br>
+    <span id="verTxt"></span> · <button class="ver-btn" id="checkUpd">Nach Updates suchen</button></footer>
 </div>
 
 <nav class="nav" id="nav">
@@ -329,6 +364,19 @@ body.lite .tile{opacity:1}
   <button data-v="map"><span>Map</span></button>
 </nav>
 
+<div class="upd" id="upd"><div class="ub" id="updBack"></div><div class="ucard" id="ucard"></div></div>
+<div class="toast" id="toast"></div>
+<script type="application/json" id="changelog">
+[
+  {"v":"2.0.0","items":[
+    ["🔄","Update-System: Neue Versionen werden automatisch erkannt"],
+    ["∞","Fortnite Infinite Season 1 mit neuem Hintergrund"],
+    ["🔥","Angebote-Tab mit den krassesten Rabatten"],
+    ["💃","Coolere Karten und Detail-Ansicht"],
+    ["🛡️","Absturz-Schutz fürs Handy"]
+  ]}
+]
+</script>
 <div class="modal" id="modal"><div class="back" id="back"></div><div class="sheet" id="sheet"></div></div>
 
 <script>
@@ -925,6 +973,59 @@ function showView(v){
 }
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>showView(b.dataset.v));
 addEventListener("resize",movePill); setTimeout(movePill,50);
+
+/* ============ Update-System ============ */
+const APP_VERSION="2.0.0";
+const cmpV=(a,b)=>{ const x=a.split(".").map(Number),y=b.split(".").map(Number); for(let i=0;i<3;i++){ if((x[i]||0)!==(y[i]||0)) return (x[i]||0)-(y[i]||0); } return 0; };
+const CHANGELOG=(()=>{ try{ return JSON.parse($("changelog").textContent); }catch(e){ return []; } })();
+$("verTxt").textContent="Version "+APP_VERSION;
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("show"),2600); }
+function changesSince(log,fromV){ return log.filter(e=>cmpV(e.v,fromV)>0).sort((a,b)=>cmpV(b.v,a.v)).flatMap(e=>e.items); }
+function showUpd({title,from,to,items,btn,onGo}){
+  const c=$("ucard"); c.classList.remove("busy");
+  c.innerHTML=`<div class="uicon">${btn?"🚀":"✨"}</div><h3>${title}</h3>
+    <div class="uver">${from?`<span>v${esc(from)}</span>→`:""}<span class="new">v${esc(to)}</span></div>
+    <ul class="ulist">${items.map((it,i)=>`<li style="animation-delay:${.15+i*.07}s"><b>${esc(it[0])}</b><span>${esc(it[1])}</span></li>`).join("")||`<li><b>🛠️</b><span>Verbesserungen und Fehlerbehebungen</span></li>`}</ul>
+    <div class="uprog"><i id="uprogBar"></i></div>
+    <div class="btns">${btn?`<button class="btn y" id="uGo">Jetzt updaten</button><button class="btn g" id="uLater">Später</button>`:`<button class="btn y" id="uLater">Los geht's</button>`}</div>`;
+  $("upd").classList.add("show");
+  $("uLater").onclick=hideUpd; $("updBack").onclick=hideUpd;
+  if(btn) $("uGo").onclick=onGo;
+}
+function hideUpd(){ $("upd").classList.remove("show"); }
+let updDismissed="";
+async function checkUpdate(manual){
+  if(!/^https?:/.test(location.protocol)){ if(manual) toast("Update-Check geht nur, wenn die Seite online ist"); return; }
+  try{
+    const url=location.href.split("#")[0].split("?")[0];
+    const html=await (await fetch(url+"?check="+Date.now(),{cache:"no-store"})).text();
+    const m=html.match(/const APP_VERSION="([\d.]+)"/); if(!m) throw 0;
+    const remote=m[1];
+    if(cmpV(remote,APP_VERSION)<=0){ if(manual) toast("✅ Du hast die neueste Version (v"+APP_VERSION+")"); return; }
+    if(!manual && updDismissed===remote) return;
+    let log=[]; const lm=html.match(/<script type="application\/json" id="changelog">([\s\S]*?)<\/script>/);
+    try{ log=JSON.parse(lm[1]); }catch(e){}
+    showUpd({title:"Update verfügbar",from:APP_VERSION,to:remote,items:changesSince(log,APP_VERSION),btn:true,onGo:()=>doUpdate(url,remote)});
+    $("uLater").onclick=()=>{ updDismissed=remote; hideUpd(); };
+  }catch(e){ if(manual) toast("Update-Check gerade nicht möglich"); }
+}
+function doUpdate(url,remote){
+  $("ucard").classList.add("busy"); let p=0;
+  const iv=setInterval(()=>{ p=Math.min(100,p+8+Math.random()*14); $("uprogBar").style.width=p+"%";
+    if(p>=100){ clearInterval(iv); try{ localStorage.setItem("fnUpdTo",remote); }catch(e){} setTimeout(()=>location.replace(url+"?v="+encodeURIComponent(remote)+"&t="+Date.now()),250); } },90);
+}
+/* Nach einem Update einmal „Was ist neu“ zeigen */
+(function whatsNew(){
+  let last=null; try{ last=localStorage.getItem("fnLastVersion"); localStorage.setItem("fnLastVersion",APP_VERSION); }catch(e){}
+  if(last && cmpV(APP_VERSION,last)>0){
+    setTimeout(()=>showUpd({title:"Update installiert",from:last,to:APP_VERSION,items:changesSince(CHANGELOG,last),btn:false}),700);
+  }
+  if(/[?&](v|t|check)=/.test(location.search)) try{ history.replaceState(null,"",location.pathname+location.hash); }catch(e){}
+})();
+$("checkUpd").onclick=()=>checkUpdate(true);
+setTimeout(()=>checkUpdate(false),2500);
+setInterval(()=>checkUpdate(false),10*60*1000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) checkUpdate(false); });
 
 /* ============ Takt ============ */
 function tick(){
