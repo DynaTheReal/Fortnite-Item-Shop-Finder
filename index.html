@@ -26,6 +26,10 @@ body[data-theme="outoftime"]{
 }
 body[data-theme="outoftime"] .glass{background:rgba(10,8,20,.35);backdrop-filter:blur(6px) saturate(130%);-webkit-backdrop-filter:blur(6px) saturate(130%)}
 body[data-theme="outoftime"] .title i{background:linear-gradient(90deg,#ffb347,#a77bff,#fff);-webkit-background-clip:text;background-clip:text}
+body[data-theme="infinite"]{--bg:#030a16;--bg2:#06182c;--glass:rgba(255,255,255,.05);--glass2:rgba(255,255,255,.09);--line:rgba(160,240,255,.12);
+  --mut:#8fb0c4;--acc:#6ff7e8;--acc2:#a98bff;--glow:rgba(111,247,232,.38)}
+body[data-theme="infinite"] .glass{background:rgba(6,16,30,.4);backdrop-filter:blur(8px) saturate(140%);-webkit-backdrop-filter:blur(8px) saturate(140%)}
+body[data-theme="infinite"] .title i{background:linear-gradient(90deg,#6ff7e8,#7fb2ff,#c49bff);-webkit-background-clip:text;background-clip:text}
 body[data-theme="treasure"]{--bg:#06162e;--bg2:#0b3a5c;--acc:#ffd43b;--acc2:#3fd0ff;--glow:rgba(255,212,59,.3)}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -343,7 +347,7 @@ document.addEventListener("keydown",e=>{ if((e.ctrlKey||e.metaKey)&&["+","-","="
 /* ============ Konfiguration: Seasons, Events, Themes ============ */
 const SEASONS=[
   {ch:"Chapter 7",name:"Treasure Hunters",start:"2026-11-01T13:00:00Z",end:"2026-12-05T19:00:00Z",theme:"treasure"},
-  {ch:"Chapter 8",name:"Season 1",start:"2026-12-05T19:00:00Z",end:null,theme:"default"}
+  {ch:"Fortnite Infinite",name:"∞ Season 1",start:"2026-12-05T19:00:00Z",end:null,theme:"infinite"}
 ];
 const EVENTS=[
   {name:"Special Treasure Hour",sub:"Letzte Treasure Hour vor dem Finale",start:"2026-12-05T16:00:00Z",end:"2026-12-05T18:20:00Z"},
@@ -769,8 +773,8 @@ function currentTheme(now=new Date()){
 const fx=$("fx"), ctx=fx.getContext("2d");
 let W=0,H=0,DPR=1,parts=[],theme="",tPrev=0,intensity=1;
 function resize(){ DPR=Math.min(innerWidth<700?1:1.5,window.devicePixelRatio||1); W=innerWidth; H=innerHeight; fx.width=W*DPR; fx.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); initParts(); }
-function initParts(){
-  const n=LITE?0:Math.round(Math.min(innerWidth<700?220:600,(W*H)/2200));
+function initParts(){ infInit=false;
+  const n=LITE?0:(theme==="infinite"?(innerWidth<700?340:650):Math.round(Math.min(innerWidth<700?220:600,(W*H)/2200)));
   parts=[];
   for(let i=0;i<n;i++) parts.push(newPart(true));
 }
@@ -780,6 +784,10 @@ function newPart(rand){
     const disk=Math.random()<.55;
     return disk?{disk:true,a:Math.random()*Math.PI*2,r:holeR()*(1.35+Math.random()*2.4),s:.6+Math.random()*.8,hue:Math.random()}
                 :{disk:false,a:Math.random()*Math.PI*2,r:rand?holeR()*2+Math.random()*R:R*(0.8+Math.random()*.3),s:.4+Math.random()*1.2,hue:Math.random()};
+  }
+  if(theme==="infinite"){
+    return Math.random()<.8?{inf:true,t:Math.random()*6.283,sp:(.004+Math.random()*.006)*(Math.random()<.5?1:-1),off:(Math.random()-.5)*2,lane:Math.random(),sz:.8+Math.random()*1.8}
+                           :{inf:false,x:Math.random()*W,y:Math.random()*H,sz:.4+Math.random()*1.2,ph:Math.random()*6.28};
   }
   return {x:Math.random()*W,y:rand?Math.random()*H:H+10,vy:-(.15+Math.random()*.45),sz:.6+Math.random()*1.8,ph:Math.random()*6.28};
 }
@@ -791,10 +799,10 @@ function frame(t){
   if(fxPaused){ tPrev=t; requestAnimationFrame(frame); return; }
   const dt=Math.min(50,t-tPrev||16)/16; tPrev=t;
   const th=currentTheme();
-  if(th!==theme){ theme=th; document.body.dataset.theme=th; initParts(); }
+  if(th!==theme){ theme=th; document.body.dataset.theme=th; infInit=false; initParts(); }
   intensity+=((EVENTS.some(e=>e.theme===th&&evState(e)==="live")?2.2:1)-intensity)*.02;
   ctx.clearRect(0,0,W,H);
-  if(theme==="outoftime") drawHole(t,dt); else drawCalm(t,dt);
+  if(theme==="outoftime") drawHole(t,dt); else if(theme==="infinite") drawInfinite(t,dt); else drawCalm(t,dt);
   requestAnimationFrame(frame);
 }
 function drawCalm(t,dt){
@@ -808,6 +816,41 @@ function drawCalm(t,dt){
     ctx.fillStyle=theme==="treasure"?`rgba(255,212,90,${a})`:`rgba(140,190,255,${a})`;
     ctx.beginPath(); ctx.arc(p.x,p.y,p.sz,0,6.283); ctx.fill();
   }
+  ctx.globalCompositeOperation="source-over";
+}
+let infInit=false;
+function drawInfinite(t,dt){
+  // Nachleuchten: Hintergrund leicht durchsichtig übermalen -> Leuchtspuren
+  if(!infInit){ ctx.fillStyle="#030a16"; ctx.fillRect(0,0,W,H); infInit=true; }
+  ctx.fillStyle="rgba(3,10,22,.2)"; ctx.fillRect(0,0,W,H);
+  // Polarlicht-Nebel
+  const ax=W*(.3+.1*Math.sin(t/7000)), bx=W*(.7+.1*Math.cos(t/8000));
+  for(const [x,y,c] of [[ax,H*.25,"rgba(40,220,200,.035)"],[bx,H*.55,"rgba(150,110,255,.035)"],[W*.5,H*.85,"rgba(60,140,255,.03)"]]){
+    const g=ctx.createRadialGradient(x,y,0,x,y,Math.max(W,H)*.55); g.addColorStop(0,c); g.addColorStop(1,"rgba(0,0,0,0)"); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  }
+  const cx=W/2, cy=Math.min(H*.24,260), a=Math.min(W*.47,H*.3,440), breathe=1+Math.sin(t/1800)*.03;
+  ctx.globalCompositeOperation="lighter";
+  for(const p of parts){
+    if(p.inf){
+      p.t+=p.sp*dt;
+      const st=Math.sin(p.t), ct=Math.cos(p.t), den=1+st*st;
+      const lx=a*breathe*ct/den, ly=a*breathe*st*ct/den;
+      const w=8+22*p.lane; // Breite des Bands
+      const nx=-Math.sin(p.t*2), ny=Math.cos(p.t);
+      const x=cx+lx+nx*p.off*w, y=cy+ly+ny*p.off*w*.6;
+      const mix=(Math.sin(p.t+t/2500)+1)/2;
+      const r=Math.round(110+mix*80), g=Math.round(247-mix*110), b=Math.round(232+mix*23);
+      ctx.fillStyle=`rgba(${r},${g},${b},${.55+.4*(1-Math.abs(p.off))})`;
+      ctx.beginPath(); ctx.arc(x,y,p.sz,0,6.283); ctx.fill();
+    }else{
+      const al=.15+.35*(Math.sin(t/900+p.ph)+1)/2;
+      ctx.fillStyle=`rgba(200,240,255,${al})`; ctx.fillRect(p.x,p.y,p.sz,p.sz);
+    }
+  }
+  // heller Kern in der Mitte der Acht
+  const core=ctx.createRadialGradient(cx,cy,0,cx,cy,a*.25);
+  core.addColorStop(0,`rgba(180,255,250,${.10+.05*Math.sin(t/900)})`); core.addColorStop(1,"rgba(0,0,0,0)");
+  ctx.fillStyle=core; ctx.beginPath(); ctx.arc(cx,cy,a*.25,0,6.283); ctx.fill();
   ctx.globalCompositeOperation="source-over";
 }
 function drawHole(t,dt){
@@ -863,6 +906,7 @@ async function loadMap(){
     const src=j.data?.images?.pois||j.data?.images?.blank;
     if(!mapLoaded) return;
     $("mapbox").innerHTML=src?`<img id="mapimg" src="${src}" alt="Fortnite Map">`:`<div class="msg">Keine Map gefunden.</div>`;
+    $("mapbox").insertAdjacentHTML("beforebegin",$("mapnote")?"":`<div id="mapnote" class="note" style="margin:0 0 10px">Die Map kommt live von fortnite-api.com. Nach einer neuen Season kann es ein paar Stunden bis Tage dauern, bis dort die neue Map drin ist.</div>`);
   }catch(e){ mapLoaded=false; $("mapbox").innerHTML=`<div class="msg">Map konnte nicht geladen werden.</div>`; }
 }
 function unloadMap(){ if(!mapLoaded) return; mapLoaded=false; mapW=100; $("mapbox").innerHTML=`<div class="msg">Map wird geladen…</div>`; }
